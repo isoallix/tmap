@@ -14,18 +14,26 @@ a{display:inline-block;padding:16px 28px;background:#0064ff;color:#fff;border-ra
 <body>
 <p id="m">티맵 여는 중…</p>
 <a id="a" href="#">티맵 열기</a>
+<p id="d" style="font-size:13px;color:#888;word-break:break-all;margin-top:24px"></p>
 <script>
 // 목적지는 주소 # 뒤에만 실어 온다(서버로 안 감). 티맵 길안내·검색 두 꼴만 받는다.
-var h = location.hash.slice(1);
+// 앱이 # 뒤를 한 번 더 인코딩해 넘기는 경우가 있어 최대 두 번 풀어 본다.
+var raw = location.hash.slice(1);
+var h = raw;
+for (var i = 0; i < 2 && !/^(route|search)\?/.test(h); i++) {
+  try { h = decodeURIComponent(h); } catch (e) { break; }
+}
 var a = document.getElementById('a');
+var m = document.getElementById('m');
 if (/^(route|search)\?/.test(h)) {
   var u = 'tmap://' + h;
   a.href = u;
   location.replace(u);
-  document.getElementById('m').textContent = '안 열리면 아래 버튼을 눌러';
+  m.textContent = '안 열리면 아래 버튼을 눌러';
 } else {
-  document.getElementById('m').textContent = '목적지 정보가 없어';
+  m.textContent = '목적지 정보가 없어';
   a.style.display = 'none';
+  document.getElementById('d').textContent = '받은 주소: ' + location.href;
 }
 </script>
 </body>
