@@ -30,6 +30,17 @@ if (/^(route|search)\?/.test(h)) {
   a.href = u;
   location.replace(u);
   m.textContent = '안 열리면 아래 버튼을 눌러';
+  // 티맵으로 넘어갔다가 사파리로 돌아오면 이 탭은 스스로 닫는다. 혹시 몰라 10초 뒤에도 닫아 본다.
+  var left = false;
+  var bye = function () {
+    window.close();
+    m.textContent = '티맵이 열렸으면 이 탭은 닫아도 돼';
+  };
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) left = true;
+    else if (left) bye();
+  });
+  setTimeout(bye, 10000);
 } else {
   m.textContent = '목적지 정보가 없어';
   a.style.display = 'none';
