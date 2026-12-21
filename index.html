@@ -16,31 +16,65 @@ a{display:inline-block;padding:16px 28px;background:#0064ff;color:#fff;border-ra
 <a id="a" href="#">티맵 열기</a>
 <p id="d" style="font-size:13px;color:#888;word-break:break-all;margin-top:24px"></p>
 <script>
-// 목적지는 주소 # 뒤에만 실어 온다(서버로 안 감). 티맵 길안내·검색 두 꼴만 받는다.
+// 목적지는 주소 # 뒤에만 실어 온다(서버로 안 감).
+// 티맵: #route?... / #search?...  네이버 지도: #nmap?query=장소이름
 // 앱이 # 뒤를 한 번 더 인코딩해 넘기는 경우가 있어 최대 두 번 풀어 본다.
 var raw = location.hash.slice(1);
 var h = raw;
-for (var i = 0; i < 2 && !/^(route|search)\?/.test(h); i++) {
+for (var i = 0; i < 2 && !/^(route|search|nmap)\?/.test(h); i++) {
   try { h = decodeURIComponent(h); } catch (e) { break; }
 }
 var a = document.getElementById('a');
 var m = document.getElementById('m');
-if (/^(route|search)\?/.test(h)) {
-  var u = 'tmap://' + h;
-  a.href = u;
-  location.replace(u);
-  m.textContent = '안 열리면 아래 버튼을 눌러';
-  // 티맵으로 넘어갔다가 사파리로 돌아오면 이 탭은 스스로 닫는다. 혹시 몰라 10초 뒤에도 닫아 본다.
-  var left = false;
+var left = false;
+// 앱으로 넘어갔다가 사파리로 돌아오면 이 탭은 스스로 닫는다. 혹시 몰라 10초 뒤에도 닫아 본다.
+function autoClose(name) {
   var bye = function () {
     window.close();
-    m.textContent = '티맵이 열렸으면 이 탭은 닫아도 돼';
+    m.textContent = name + '이 열렸으면 이 탭은 닫아도 돼';
   };
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) left = true;
     else if (left) bye();
   });
-  setTimeout(bye, 10000);
+  window.addEventListener('pagehide', function () { left = true; });
+  return setTimeout(bye, 10000);
+}
+if (/^nmap\?/.test(h)) {
+  var q = '';
+  try { q = new URLSearchParams(h.slice(5)).get('query') || ''; } catch (e) {}
+  if (q) {
+    document.title = '네이버 지도 열기';
+    a.textContent = '네이버 지도 열기';
+    a.style.background = '#03c75a';
+    var web = 'https://m.map.naver.com/search2/search.naver?query=' + encodeURIComponent(q);
+    var u = 'nmap://search?query=' + encodeURIComponent(q) + '&appname=isoallix.github.io';
+    a.href = u;
+    m.textContent = '네이버 지도 여는 중…';
+    var closer = autoClose('네이버 지도');
+    var blurred = false;
+    window.addEventListener('blur', function () { blurred = true; });
+    location.replace(u);
+    // 2.5초 뒤에도 이 페이지가 그대로 보이면 앱이 안 열린 것 → 네이버 지도 웹으로 넘긴다.
+    setTimeout(function () {
+      if (!left && !blurred && !document.hidden) {
+        clearTimeout(closer);
+        location.replace(web);
+      } else {
+        m.textContent = '안 열리면 아래 버튼을 눌러';
+      }
+    }, 2500);
+  } else {
+    m.textContent = '장소 이름이 없어';
+    a.style.display = 'none';
+    document.getElementById('d').textContent = '받은 주소: ' + location.href;
+  }
+} else if (/^(route|search)\?/.test(h)) {
+  var u = 'tmap://' + h;
+  a.href = u;
+  location.replace(u);
+  m.textContent = '안 열리면 아래 버튼을 눌러';
+  autoClose('티맵');
 } else {
   m.textContent = '목적지 정보가 없어';
   a.style.display = 'none';
