@@ -17,11 +17,11 @@ a{display:inline-block;padding:16px 28px;background:#0064ff;color:#fff;border-ra
 <p id="d" style="font-size:13px;color:#888;word-break:break-all;margin-top:24px"></p>
 <script>
 // 목적지는 주소 # 뒤에만 실어 온다(서버로 안 감).
-// 티맵: #route?... / #search?...  네이버 지도: #nmap?query=장소이름
+// 티맵: #route?... / #search?...  네이버 지도: #nmap?query=장소이름  네이버앱 검색: #nsearch?query=검색어
 // 앱이 # 뒤를 한 번 더 인코딩해 넘기는 경우가 있어 최대 두 번 풀어 본다.
 var raw = location.hash.slice(1);
 var h = raw;
-for (var i = 0; i < 2 && !/^(route|search|nmap)\?/.test(h); i++) {
+for (var i = 0; i < 2 && !/^(route|search|nmap|nsearch)\?/.test(h); i++) {
   try { h = decodeURIComponent(h); } catch (e) { break; }
 }
 var a = document.getElementById('a');
@@ -31,7 +31,7 @@ var left = false;
 function autoClose(name) {
   var bye = function () {
     window.close();
-    m.textContent = name + '이 열렸으면 이 탭은 닫아도 돼';
+    m.textContent = name + ' 앱이 열렸으면 이 탭은 닫아도 돼';
   };
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) left = true;
@@ -40,22 +40,36 @@ function autoClose(name) {
   window.addEventListener('pagehide', function () { left = true; });
   return setTimeout(bye, 10000);
 }
-if (/^nmap\?/.test(h)) {
+var naver = {
+  nmap: {
+    name: '네이버 지도',
+    app: function (q) { return 'nmap://search?query=' + encodeURIComponent(q) + '&appname=isoallix.github.io'; },
+    web: function (q) { return 'https://m.map.naver.com/search2/search.naver?query=' + encodeURIComponent(q); }
+  },
+  nsearch: {
+    name: '네이버',
+    app: function (q) { return 'naversearchapp://search?qmenu=searchresult&version=1&query=' + encodeURIComponent(q) + '&appname=isoallix.github.io'; },
+    web: function (q) { return 'https://m.search.naver.com/search.naver?query=' + encodeURIComponent(q); }
+  }
+};
+var nm = h.match(/^(nmap|nsearch)\?(.*)$/);
+if (nm) {
+  var kind = naver[nm[1]];
   var q = '';
-  try { q = new URLSearchParams(h.slice(5)).get('query') || ''; } catch (e) {}
+  try { q = new URLSearchParams(nm[2]).get('query') || ''; } catch (e) {}
   if (q) {
-    document.title = '네이버 지도 열기';
-    a.textContent = '네이버 지도 열기';
+    document.title = kind.name + ' 열기';
+    a.textContent = kind.name + ' 열기';
     a.style.background = '#03c75a';
-    var web = 'https://m.map.naver.com/search2/search.naver?query=' + encodeURIComponent(q);
-    var u = 'nmap://search?query=' + encodeURIComponent(q) + '&appname=isoallix.github.io';
+    var web = kind.web(q);
+    var u = kind.app(q);
     a.href = u;
-    m.textContent = '네이버 지도 여는 중…';
-    var closer = autoClose('네이버 지도');
+    m.textContent = kind.name + ' 여는 중…';
+    var closer = autoClose(kind.name);
     var blurred = false;
     window.addEventListener('blur', function () { blurred = true; });
     location.replace(u);
-    // 2.5초 뒤에도 이 페이지가 그대로 보이면 앱이 안 열린 것 → 네이버 지도 웹으로 넘긴다.
+    // 2.5초 뒤에도 이 페이지가 그대로 보이면 앱이 안 열린 것 → 웹으로 넘긴다.
     setTimeout(function () {
       if (!left && !blurred && !document.hidden) {
         clearTimeout(closer);
@@ -65,7 +79,7 @@ if (/^nmap\?/.test(h)) {
       }
     }, 2500);
   } else {
-    m.textContent = '장소 이름이 없어';
+    m.textContent = '찾을 이름이 없어';
     a.style.display = 'none';
     document.getElementById('d').textContent = '받은 주소: ' + location.href;
   }
