@@ -17,11 +17,11 @@ a{display:inline-block;padding:16px 28px;background:#0064ff;color:#fff;border-ra
 <p id="d" style="font-size:13px;color:#888;word-break:break-all;margin-top:24px"></p>
 <script>
 // 목적지는 주소 # 뒤에만 실어 온다(서버로 안 감).
-// 티맵: #route?... / #search?...  네이버 지도: #nmap?query=장소이름  네이버앱 검색: #nsearch?query=검색어
+// 티맵: #route?... / #search?...  네이버 지도: #nmap?query=장소이름  네이버앱 검색: #nsearch?query=검색어  네이버앱으로 웹페이지: #nweb?url=https주소
 // 앱이 # 뒤를 한 번 더 인코딩해 넘기는 경우가 있어 최대 두 번 풀어 본다.
 var raw = location.hash.slice(1);
 var h = raw;
-for (var i = 0; i < 2 && !/^(route|search|nmap|nsearch)\?/.test(h); i++) {
+for (var i = 0; i < 2 && !/^(route|search|nmap|nsearch|nweb)\?/.test(h); i++) {
   try { h = decodeURIComponent(h); } catch (e) { break; }
 }
 var a = document.getElementById('a');
@@ -51,13 +51,21 @@ var naver = {
     // 검색 스킴은 앱 첫 화면만 떠서, 네이버앱 안 브라우저로 모바일 검색 결과를 연다.
     app: function (q) { return 'naversearchapp://inappbrowser?url=' + encodeURIComponent('https://m.search.naver.com/search.naver?query=' + encodeURIComponent(q)) + '&target=new&version=6'; },
     web: function (q) { return 'https://m.search.naver.com/search.naver?query=' + encodeURIComponent(q); }
+  },
+  nweb: {
+    name: '네이버',
+    param: 'url',
+    ok: function (q) { return /^https:\/\//i.test(q); },
+    app: function (q) { return 'naversearchapp://inappbrowser?url=' + encodeURIComponent(q) + '&target=new&version=6'; },
+    web: function (q) { return q; }
   }
 };
-var nm = h.match(/^(nmap|nsearch)\?(.*)$/);
+var nm = h.match(/^(nmap|nsearch|nweb)\?(.*)$/);
 if (nm) {
   var kind = naver[nm[1]];
   var q = '';
-  try { q = new URLSearchParams(nm[2]).get('query') || ''; } catch (e) {}
+  try { q = new URLSearchParams(nm[2]).get(kind.param || 'query') || ''; } catch (e) {}
+  if (kind.ok && !kind.ok(q)) q = '';
   if (q) {
     document.title = kind.name + ' 열기';
     a.textContent = kind.name + ' 열기';
@@ -80,7 +88,7 @@ if (nm) {
       }
     }, 2500);
   } else {
-    m.textContent = '찾을 이름이 없어';
+    m.textContent = kind.param === 'url' ? '열 주소가 없어(https만 돼)' : '찾을 이름이 없어';
     a.style.display = 'none';
     document.getElementById('d').textContent = '받은 주소: ' + location.href;
   }
