@@ -21,7 +21,7 @@ a{display:inline-block;padding:16px 28px;background:#0064ff;color:#fff;border-ra
 // 앱이 # 뒤를 한 번 더 인코딩해 넘기는 경우가 있어 최대 두 번 풀어 본다.
 var raw = location.hash.slice(1);
 var h = raw;
-for (var i = 0; i < 2 && !/^(route|search|nmap|nsearch|nweb)\?/.test(h); i++) {
+for (var i = 0; i < 2 && !/^(route|search|nmap|nsearch|nweb|nroute)\?/.test(h); i++) {
   try { h = decodeURIComponent(h); } catch (e) { break; }
 }
 var a = document.getElementById('a');
@@ -60,6 +60,25 @@ var naver = {
     web: function (q) { return q; }
   }
 };
+var rt = h.match(/^nroute\?(.*)$/);
+if (rt) {
+  var P = new URLSearchParams(rt[1]);
+  var nv = function (k) { return (P.get(k) || '').trim(); };
+  var isN = function (v) { return /^-?\d+(\.\d+)?$/.test(v); };
+  if (isN(nv('slat')) && isN(nv('slng')) && isN(nv('dlat')) && isN(nv('dlng'))) {
+    var u = 'nmap://route/walk?slat=' + nv('slat') + '&slng=' + nv('slng') + '&sname=' + encodeURIComponent(nv('sname') || '출발') + '&dlat=' + nv('dlat') + '&dlng=' + nv('dlng') + '&dname=' + encodeURIComponent(nv('dname') || '도착') + '&appname=isoallix.github.io';
+    document.title = '네이버 지도 길찾기';
+    a.textContent = '네이버 지도 열기';
+    a.style.background = '#03c75a';
+    a.href = u;
+    m.textContent = '네이버 지도 여는 중…';
+    autoClose('네이버 지도');
+    location.replace(u);
+  } else {
+    m.textContent = '좌표가 없어서 길찾기를 못 열어';
+    a.style.display = 'none';
+  }
+} else {
 var nm = h.match(/^(nmap|nsearch|nweb)\?(.*)$/);
 if (nm) {
   var kind = naver[nm[1]];
@@ -102,6 +121,7 @@ if (nm) {
   m.textContent = '목적지 정보가 없어';
   a.style.display = 'none';
   document.getElementById('d').textContent = '받은 주소: ' + location.href;
+}
 }
 </script>
 </body>
